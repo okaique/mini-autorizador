@@ -11,6 +11,7 @@ import com.vr.mini_autorizador.domain.card.Card;
 import com.vr.mini_autorizador.domain.card.CardNumber;
 import com.vr.mini_autorizador.domain.card.Money;
 import com.vr.mini_autorizador.domain.card.PasswordHash;
+import com.vr.mini_autorizador.domain.card.PasswordVerifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class AuthorizationPolicyTest {
     private AuthorizationPolicy policy;
+    private PasswordVerifier passwordVerifier;
 
     @BeforeEach
     void setUp() {
@@ -30,12 +32,16 @@ class AuthorizationPolicyTest {
                 new PasswordMatchesRule(),
                 new SufficientBalanceRule()
         ));
+        passwordVerifier = (rawPassword, passwordHash) -> Optional.ofNullable(rawPassword)
+                .filter("1234"::equals)
+                .map(value -> PasswordHash.of("hash123").equals(passwordHash))
+                .orElse(false);
     }
 
     @Test
     void shouldDenyWhenCardMissing() {
         AuthorizationDecision decision = policy.evaluate(
-                AuthorizationContext.of(Optional.empty(), PasswordHash.of("hash123"), Money.of(new BigDecimal("10.00")))
+                AuthorizationContext.of(Optional.empty(), "1234", Money.of(new BigDecimal("10.00")), passwordVerifier)
         );
 
         assertEquals(AuthorizationReason.CARTAO_INEXISTENTE, decision.getReason());
@@ -50,7 +56,7 @@ class AuthorizationPolicyTest {
         );
 
         AuthorizationDecision decision = policy.evaluate(
-                AuthorizationContext.of(Optional.of(card), PasswordHash.of("hash999"), Money.of(new BigDecimal("10.00")))
+                AuthorizationContext.of(Optional.of(card), "9999", Money.of(new BigDecimal("10.00")), passwordVerifier)
         );
 
         assertEquals(AuthorizationReason.SENHA_INVALIDA, decision.getReason());
@@ -65,7 +71,7 @@ class AuthorizationPolicyTest {
         );
 
         AuthorizationDecision decision = policy.evaluate(
-                AuthorizationContext.of(Optional.of(card), PasswordHash.of("hash123"), Money.of(new BigDecimal("10.00")))
+                AuthorizationContext.of(Optional.of(card), "1234", Money.of(new BigDecimal("10.00")), passwordVerifier)
         );
 
         assertEquals(AuthorizationReason.SALDO_INSUFICIENTE, decision.getReason());
@@ -80,7 +86,7 @@ class AuthorizationPolicyTest {
         );
 
         AuthorizationDecision decision = policy.evaluate(
-                AuthorizationContext.of(Optional.of(card), PasswordHash.of("hash123"), Money.of(new BigDecimal("10.00")))
+                AuthorizationContext.of(Optional.of(card), "1234", Money.of(new BigDecimal("10.00")), passwordVerifier)
         );
 
         assertEquals(AuthorizationReason.OK, decision.getReason());

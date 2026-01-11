@@ -29,18 +29,25 @@ public class CardRepositoryAdapter implements CardRepositoryPort {
     @Override
     public Card save(Card card) {
         return Optional.ofNullable(card)
-                .map(CardRepositoryAdapter::toEntity)
+                .map(input -> Optional.ofNullable(input.getNumber())
+                        .map(CardNumber::getValue)
+                        .map(number -> repository.findByCardNumber(number)
+                                .map(existing -> toEntity(input, Optional.of(existing)))
+                                .orElseGet(() -> toEntity(input, Optional.empty())))
+                        .orElseThrow(() -> new InvariantViolationException("Cartão obrigatório")))
                 .map(repository::save)
                 .map(CardRepositoryAdapter::toDomain)
                 .orElseThrow(() -> new InvariantViolationException("Cartão obrigatório"));
     }
 
-    private static CardEntity toEntity(Card card) {
-        return CardEntity.builder()
+    private static CardEntity toEntity(Card card, Optional<CardEntity> existing) {
+        CardEntity.CardEntityBuilder builder = CardEntity.builder()
                 .cardNumber(card.getNumber().getValue())
                 .passwordHash(card.getPasswordHash().getValue())
-                .balance(card.getBalance().getAmount())
-                .build();
+                .balance(card.getBalance().getAmount());
+        return existing
+                .map(entity -> builder.id(entity.getId()).version(entity.getVersion()).build())
+                .orElseGet(builder::build);
     }
 
     private static Card toDomain(CardEntity entity) {

@@ -4,6 +4,7 @@ import com.vr.mini_autorizador.domain.card.Card;
 import com.vr.mini_autorizador.domain.card.CardNumber;
 import com.vr.mini_autorizador.domain.card.Money;
 import com.vr.mini_autorizador.domain.card.PasswordHash;
+import com.vr.mini_autorizador.domain.card.PasswordVerifier;
 import com.vr.mini_autorizador.domain.exception.InvariantViolationException;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +48,9 @@ class CardTest {
                 Money.of(new BigDecimal("10.00"))
         );
 
-        assertTrue(card.matchesPassword(hash));
+        PasswordVerifier verifier = (rawPassword, passwordHash) -> "1234".equals(rawPassword)
+                && PasswordHash.of("hash123").equals(passwordHash);
+
+        assertTrue(card.matchesPassword("1234", verifier));
     }
 }

@@ -11,7 +11,7 @@ public class PasswordMatchesRule implements AuthorizationRule {
     @Override
     public Optional<AuthorizationDecision> evaluate(AuthorizationContext context) {
         return context.getCard()
-                .flatMap(card -> Optional.of(!card.matchesPassword(context.getPasswordHash()))
+                .flatMap(card -> Optional.of(!card.matchesPassword(context.getRawPassword(), context.getPasswordVerifier()))
                         .filter(Boolean.TRUE::equals)
                         .map(ignored -> AuthorizationDecision.denied(AuthorizationReason.SENHA_INVALIDA)));
     }
