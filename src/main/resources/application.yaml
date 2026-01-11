@@ -25,7 +25,7 @@ spring:
   security:
     user:
       name: username
-      password: password
+      password: "$2a$10$JTR.8rbV8pMMDR62diP2Vex8WVR/WT4HlU0CeG60.PtECajt42iAO"
 
 server:
   port: 8080
