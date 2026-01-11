@@ -10,9 +10,11 @@ import com.vr.mini_autorizador.domain.card.CardFactory;
 import com.vr.mini_autorizador.domain.card.CardNumber;
 import com.vr.mini_autorizador.domain.exception.InvariantViolationException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
+@Service
 @RequiredArgsConstructor
 public class CreateCardService implements CreateCardUseCase {
     private final CardRepositoryPort repository;

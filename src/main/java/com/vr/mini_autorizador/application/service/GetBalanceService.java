@@ -7,9 +7,11 @@ import com.vr.mini_autorizador.application.port.out.CardRepositoryPort;
 import com.vr.mini_autorizador.domain.card.CardNumber;
 import com.vr.mini_autorizador.domain.exception.InvariantViolationException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
+@Service
 @RequiredArgsConstructor
 public class GetBalanceService implements GetBalanceUseCase {
     private final CardRepositoryPort repository;
