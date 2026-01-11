@@ -4,7 +4,7 @@ import com.vr.mini_autorizador.application.port.out.PasswordEncoderPort;
 import com.vr.mini_autorizador.domain.card.PasswordHash;
 import com.vr.mini_autorizador.domain.exception.InvariantViolationException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
@@ -12,7 +12,7 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class BCryptPasswordEncoderAdapter implements PasswordEncoderPort {
-    private final BCryptPasswordEncoder encoder;
+    private final PasswordEncoder encoder;
 
     @Override
     public PasswordHash hash(String rawPassword) {
