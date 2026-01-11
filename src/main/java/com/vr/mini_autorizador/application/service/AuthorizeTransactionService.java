@@ -16,10 +16,12 @@ import com.vr.mini_autorizador.domain.card.CardNumber;
 import com.vr.mini_autorizador.domain.card.Money;
 import com.vr.mini_autorizador.domain.exception.InvariantViolationException;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -33,7 +35,8 @@ public class AuthorizeTransactionService implements AuthorizeTransactionUseCase 
         AuthorizeTransactionCommand safeCommand = require(command, "Comando obrigatório");
         CardNumber number = CardNumber.of(safeCommand.getCardNumber());
         Money amount = Money.of(safeCommand.getAmount());
-        return transactionLockPort.executeWithLock(number, () -> authorize(number, safeCommand.getPassword(), amount));
+        return withCardNumber(number, () ->
+                transactionLockPort.executeWithLock(number, () -> authorize(number, safeCommand.getPassword(), amount)));
     }
 
     private AuthorizationDecision authorize(CardNumber number, String rawPassword, Money amount) {
@@ -54,6 +57,16 @@ public class AuthorizeTransactionService implements AuthorizeTransactionUseCase 
                         .map(saved -> approved)
                         .orElse(approved))
                 .orElse(decision);
+    }
+
+    private AuthorizationDecision withCardNumber(CardNumber number, Supplier<AuthorizationDecision> action) {
+        String value = require(number, "Número do cartão obrigatório").getValue();
+        MDC.put("cardNumber", value);
+        try {
+            return require(action, "Ação obrigatória").get();
+        } finally {
+            MDC.remove("cardNumber");
+        }
     }
 
     private static <T> T require(T value, String message) {
