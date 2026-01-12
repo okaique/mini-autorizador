@@ -18,6 +18,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class TransactionControllerIT {
@@ -50,10 +51,18 @@ class TransactionControllerIT {
                     assertEquals("OK", response.getBody());
                 });
 
+        ResponseEntity<String> balanceAfterDebit = getBalance(card.getNumeroCartao());
+        assertEquals(HttpStatus.OK, balanceAfterDebit.getStatusCode());
+        assertEquals("0.00", balanceAfterDebit.getBody());
+
         RestClientResponseException insufficient = assertThrows(RestClientResponseException.class,
                 () -> authorize(card.getNumeroCartao(), card.getSenha(), "10.00"));
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY.value(), insufficient.getStatusCode().value());
         assertEquals("SALDO_INSUFICIENTE", insufficient.getResponseBodyAsString().trim());
+
+        ResponseEntity<String> balanceAfterDenied = getBalance(card.getNumeroCartao());
+        assertEquals(HttpStatus.OK, balanceAfterDenied.getStatusCode());
+        assertEquals("0.00", balanceAfterDenied.getBody());
 
         CreateCardPayload passwordCard = CreateCardPayload.of("6549873025634502", "4321");
         createCard(passwordCard);
@@ -67,6 +76,71 @@ class TransactionControllerIT {
                 () -> authorize("9999999999999999", "1234", "10.00"));
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY.value(), missingCard.getStatusCode().value());
         assertEquals("CARTAO_INEXISTENTE", missingCard.getResponseBodyAsString().trim());
+    }
+
+    @Test
+    void shouldRequireAuthForTransactions() {
+        RestClient unauthenticated = RestClient.builder()
+                .baseUrl("http://localhost:" + port)
+                .build();
+        AuthorizeTransactionPayload payload = AuthorizeTransactionPayload.of(
+                "6549873025634501",
+                "1234",
+                new BigDecimal("10.00")
+        );
+
+        RestClientResponseException unauthorized = assertThrows(RestClientResponseException.class,
+                () -> unauthenticated.post()
+                        .uri("/transacoes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(payload)
+                        .retrieve()
+                        .toEntity(String.class));
+
+        assertEquals(HttpStatus.UNAUTHORIZED.value(), unauthorized.getStatusCode().value());
+    }
+
+    @Test
+    void shouldRejectWrongCredentialsForTransactions() {
+        RestClient wrongCredentials = RestClient.builder()
+                .baseUrl("http://localhost:" + port)
+                .defaultHeaders(headers -> headers.setBasicAuth("username", "wrong"))
+                .build();
+        AuthorizeTransactionPayload payload = AuthorizeTransactionPayload.of(
+                "6549873025634501",
+                "1234",
+                new BigDecimal("10.00")
+        );
+
+        RestClientResponseException unauthorized = assertThrows(RestClientResponseException.class,
+                () -> wrongCredentials.post()
+                        .uri("/transacoes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(payload)
+                        .retrieve()
+                        .toEntity(String.class));
+
+        assertEquals(HttpStatus.UNAUTHORIZED.value(), unauthorized.getStatusCode().value());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenAuthorizeTransactionInvalidPayload() {
+        AuthorizeTransactionPayload payload = AuthorizeTransactionPayload.of(
+                "123",
+                "12",
+                new BigDecimal("0.00")
+        );
+
+        RestClientResponseException badRequest = assertThrows(RestClientResponseException.class,
+                () -> client.post()
+                        .uri("/transacoes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(payload)
+                        .retrieve()
+                        .toEntity(String.class));
+
+        assertEquals(HttpStatus.BAD_REQUEST.value(), badRequest.getStatusCode().value());
+        assertTrue(badRequest.getResponseBodyAsString().contains("\"message\""));
     }
 
     private void createCard(CreateCardPayload payload) {
@@ -89,6 +163,13 @@ class TransactionControllerIT {
                 .uri("/transacoes")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
+                .retrieve()
+                .toEntity(String.class);
+    }
+
+    private ResponseEntity<String> getBalance(String numeroCartao) {
+        return client.get()
+                .uri("/cartoes/{numeroCartao}", numeroCartao)
                 .retrieve()
                 .toEntity(String.class);
     }
