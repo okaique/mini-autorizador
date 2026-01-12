@@ -1,0 +1,130 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-01-11T19:36:44.000Z",
+  "__export_source": "insomnia.desktop.app:v2023.5.8",
+  "resources": [
+    {
+      "_id": "wrk_mini_autorizador",
+      "_type": "workspace",
+      "name": "Mini Autorizador",
+      "description": ""
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_mini_autorizador",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "numero_cartao": "6549873025634501",
+        "senha": "1234",
+        "valor": 10.00,
+        "saldo_inicial": 500.00
+      }
+    },
+    {
+      "_id": "fld_cartoes",
+      "_type": "request_group",
+      "parentId": "wrk_mini_autorizador",
+      "name": "Cartoes",
+      "description": ""
+    },
+    {
+      "_id": "fld_transacoes",
+      "_type": "request_group",
+      "parentId": "wrk_mini_autorizador",
+      "name": "Transacoes",
+      "description": ""
+    },
+    {
+      "_id": "fld_observabilidade",
+      "_type": "request_group",
+      "parentId": "wrk_mini_autorizador",
+      "name": "Observabilidade",
+      "description": ""
+    },
+    {
+      "_id": "req_create_card",
+      "_type": "request",
+      "parentId": "fld_cartoes",
+      "name": "Criar Cartao",
+      "description": "",
+      "method": "POST",
+      "url": "{{ base_url }}/cartoes",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"numeroCartao\": \"{{ numero_cartao }}\",\n  \"senha\": \"{{ senha }}\"\n}"
+      },
+      "parameters": [],
+      "authentication": {
+        "type": "basic",
+        "username": "username",
+        "password": "password"
+      }
+    },
+    {
+      "_id": "req_get_balance",
+      "_type": "request",
+      "parentId": "fld_cartoes",
+      "name": "Consultar Saldo",
+      "description": "",
+      "method": "GET",
+      "url": "{{ base_url }}/cartoes/{{ numero_cartao }}",
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "basic",
+        "username": "username",
+        "password": "password"
+      }
+    },
+    {
+      "_id": "req_authorize_transaction",
+      "_type": "request",
+      "parentId": "fld_transacoes",
+      "name": "Autorizar Transacao",
+      "description": "",
+      "method": "POST",
+      "url": "{{ base_url }}/transacoes",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"numeroCartao\": \"{{ numero_cartao }}\",\n  \"senhaCartao\": \"{{ senha }}\",\n  \"valor\": {{ valor }}\n}"
+      },
+      "parameters": [],
+      "authentication": {
+        "type": "basic",
+        "username": "username",
+        "password": "password"
+      }
+    },
+    {
+      "_id": "req_health",
+      "_type": "request",
+      "parentId": "fld_observabilidade",
+      "name": "Health",
+      "description": "",
+      "method": "GET",
+      "url": "{{ base_url }}/actuator/health",
+      "headers": [],
+      "parameters": [],
+      "authentication": {
+        "type": "basic",
+        "username": "username",
+        "password": "password"
+      }
+    }
+  ]
+}
